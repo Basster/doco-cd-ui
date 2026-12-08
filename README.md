@@ -114,13 +114,15 @@ these are used:
 
 ## Development
 
-Requirements: [uv](https://docs.astral.sh/uv/) and Docker.
+Requirements: [uv](https://docs.astral.sh/uv/) and Docker. The
+[`Makefile`](Makefile) wraps the common tasks (`make help` lists them):
 
 ```sh
-uv sync                 # create .venv with all dependencies
-uv run pytest           # run the tests
-uv run ruff check .     # lint
-uv run ruff format .    # format
+make sync       # create .venv with all dependencies (uv sync)
+make test       # run the tests (TEST=tests/test_views.py for a subset)
+make lint       # ruff check
+make format     # ruff format
+make check      # lint + format check + tests, like CI
 ```
 
 ### Dev stack
@@ -128,7 +130,8 @@ uv run ruff format .    # format
 [`compose.yaml`](compose.yaml) starts a complete environment:
 
 ```sh
-docker compose up --build
+make up         # docker compose up -d --build
+make logs       # follow the logs
 ```
 
 | What            | Where                                                          |
@@ -143,18 +146,14 @@ docker compose up --build
   including a scheduled job. The `seed` service commits that directory into a
   local Git repository, which doco-cd polls via `file://`.
 - To produce a new deployment run, edit `dev/sample-stack/` and run
-  `docker compose up seed`.
+  `make seed` (`docker compose up seed`).
 - Set `DEV_API_KEY=dev-read-key` to see how the UI behaves with a key that
   lacks `projects:inspect`.
 - Override ports with `UI_PORT` and `DOCO_PORT`, and the doco-cd version with
   `DOCO_CD_VERSION`.
 
-Clean up everything, including the sample stack:
-
-```sh
-docker compose down -v
-docker compose -p doco-ui-sample down
-```
+Stop the stack with `make down`. `make clean` removes everything, including
+the sample stack, volumes, caches and `.venv`.
 
 To develop against another, already running doco-cd instead, run the UI
 locally:
