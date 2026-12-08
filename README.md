@@ -1,6 +1,6 @@
 # doco-cd UI
 
-A small, read-only web UI for [doco-cd](https://github.com/kimdre/doco-cd).
+A small, read-only web UI for [doco-cd](https://doco.cd/latest/) | [doco-cd @ GitHub](https://github.com/kimdre/doco-cd).
 It runs as a separate container next to doco-cd and shows:
 
 - **Dashboard**: doco-cd health, running projects, recent failures, sync status, upcoming jobs
