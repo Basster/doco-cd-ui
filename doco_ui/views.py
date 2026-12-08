@@ -59,6 +59,18 @@ def load(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Section:
         return Section(error=err)
 
 
+def page_status(section: Section) -> int:
+    """HTTP status for a full page: 404 when the requested resource is gone."""
+    return 404 if isinstance(section.error, DocoNotFound) else 200
+
+
+def first_deployment(section: Section) -> dict[str, str]:
+    """doco-cd metadata of the first container or service that carries any."""
+    if not section.ok:
+        return {}
+    return next((item.deployment for item in section.data if item.deployment), {})
+
+
 def is_partial() -> bool:
     return request.path.startswith("/partials/")
 
@@ -145,12 +157,11 @@ def runs():
 @bp.get("/partials/runs/<job_id>", endpoint="run_detail_partial")
 def run_detail(job_id: str):
     run = load(client().run, job_id)
-    status = 404 if isinstance(run.error, DocoNotFound) else 200
     return render(
         "partials/run_detail.html",
         f"Run {job_id}",
         url_for("ui.run_detail_partial", job_id=job_id),
-        status=status,
+        status=page_status(run),
         run=run,
         job_id=job_id,
     )
@@ -174,19 +185,14 @@ def projects():
 @bp.get("/partials/projects/<name>", endpoint="project_detail_partial")
 def project_detail(name: str):
     containers = load(client().project, name)
-    deployment: dict[str, str] = {}
-    if containers.ok:
-        for container in containers.data:
-            deployment = deployment or container.deployment
-    status = 404 if isinstance(containers.error, DocoNotFound) else 200
     return render(
         "partials/project_detail.html",
         f"Project {name}",
         url_for("ui.project_detail_partial", name=name),
-        status=status,
+        status=page_status(containers),
         name=name,
         containers=containers,
-        deployment=deployment,
+        deployment=first_deployment(containers),
     )
 
 
@@ -208,19 +214,14 @@ def stacks():
 @bp.get("/partials/stacks/<name>", endpoint="stack_detail_partial")
 def stack_detail(name: str):
     services = load(client().stack, name)
-    deployment: dict[str, str] = {}
-    if services.ok:
-        for service in services.data:
-            deployment = deployment or service.deployment
-    status = 404 if isinstance(services.error, DocoNotFound) else 200
     return render(
         "partials/stack_detail.html",
         f"Stack {name}",
         url_for("ui.stack_detail_partial", name=name),
-        status=status,
+        status=page_status(services),
         name=name,
         services=services,
-        deployment=deployment,
+        deployment=first_deployment(services),
     )
 
 

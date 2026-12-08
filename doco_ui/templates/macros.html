@@ -31,15 +31,13 @@
   {% if dt %}<time datetime="{{ dt.isoformat() }}" title="{{ dt|timestamp }}">{{ dt|ago }}</time>{% else %}–{% endif %}
 {%- endmacro %}
 
-{% macro run_row(run, show_targets=true) -%}
+{% macro run_row(run) -%}
   <tr>
     <td><a href="{{ url_for('ui.run_detail', job_id=run.job_id) }}">{{ badge(run.status, run.status|run_class) }}</a></td>
     <td>{{ run.trigger|replace('_', ' ') }}</td>
-    {% if show_targets %}
     <td>
       {% for d in run.deployments %}{{ d.stack }}{% if not loop.last %}, {% endif %}{% else %}<span class="muted-text">{{ run.target or '–' }}</span>{% endfor %}
     </td>
-    {% endif %}
     <td class="truncate" title="{{ run.repository }}">{{ run.repository or '–' }}</td>
     <td><code>{{ run.revision|short_sha or '–' }}</code></td>
     <td>{{ when(run.created_at) }}</td>
@@ -47,12 +45,12 @@
   </tr>
 {%- endmacro %}
 
-{% macro runs_table(runs, show_targets=true) -%}
+{% macro runs_table(runs) -%}
   <div class="overflow-auto">
   <table class="striped">
-    <thead><tr><th>Status</th><th>Trigger</th>{% if show_targets %}<th>Deployments</th>{% endif %}<th>Repository</th><th>Revision</th><th>Created</th><th>Duration</th></tr></thead>
+    <thead><tr><th>Status</th><th>Trigger</th><th>Deployments</th><th>Repository</th><th>Revision</th><th>Created</th><th>Duration</th></tr></thead>
     <tbody>
-      {% for run in runs %}{{ run_row(run, show_targets) }}{% else %}
+      {% for run in runs %}{{ run_row(run) }}{% else %}
       <tr><td colspan="7" class="muted-text">No runs recorded yet.</td></tr>
       {% endfor %}
     </tbody>

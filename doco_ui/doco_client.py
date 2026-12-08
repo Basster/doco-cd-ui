@@ -18,10 +18,9 @@ class DocoError(Exception):
 
     kind = "error"
 
-    def __init__(self, message: str, status: int | None = None, detail: str = "") -> None:
+    def __init__(self, message: str, detail: str = "") -> None:
         super().__init__(message)
         self.message = message
-        self.status = status
         self.detail = detail
 
 
@@ -37,9 +36,7 @@ class DocoForbidden(DocoError):
     kind = "forbidden"
 
     def __init__(self, permission: str, detail: str = "") -> None:
-        super().__init__(
-            f"The API key lacks the permission {permission!r}.", status=403, detail=detail
-        )
+        super().__init__(f"The API key lacks the permission {permission!r}.", detail=detail)
         self.permission = permission
 
 
@@ -65,9 +62,6 @@ class DocoClient:
             transport=transport,
             follow_redirects=False,
         )
-
-    def close(self) -> None:
-        self._http.close()
 
     # -- low level --------------------------------------------------------
 
@@ -109,25 +103,20 @@ class DocoClient:
             try:
                 body = response.json()
             except ValueError as err:
-                raise DocoError(
-                    "doco-cd returned an invalid response.", status=200, detail=str(err)
-                ) from err
+                raise DocoError("doco-cd returned an invalid response.", detail=str(err)) from err
             return body.get("content") if isinstance(body, dict) else None
 
         detail = self._error_detail(response)
 
         if response.status_code == 401:
-            raise DocoUnauthorized(
-                "doco-cd rejected the API key (DOCO_API_KEY).", status=401, detail=detail
-            )
+            raise DocoUnauthorized("doco-cd rejected the API key (DOCO_API_KEY).", detail=detail)
         if response.status_code == 403:
             raise DocoForbidden(permission, detail=detail)
         if response.status_code == 404:
-            raise DocoNotFound("Not found.", status=404, detail=detail)
+            raise DocoNotFound("Not found.", detail=detail)
 
         raise DocoError(
             f"doco-cd returned HTTP {response.status_code}.",
-            status=response.status_code,
             detail=detail,
         )
 
@@ -152,7 +141,7 @@ class DocoClient:
     def run(self, job_id: str) -> Run:
         content = self._get(f"/run/{_segment(job_id)}", "runs:read", context=False)
         if not isinstance(content, dict):
-            raise DocoNotFound("Run not found.", status=404)
+            raise DocoNotFound("Run not found.")
         return Run.from_api(content)
 
     def projects(self, include_inactive: bool = True) -> list[Project]:

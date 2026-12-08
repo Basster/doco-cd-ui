@@ -60,6 +60,3 @@ pre.message {
 }
 
 .filters fieldset { max-width: 36rem; }
-
-/* htmx swaps happen in place; avoid layout jumps while a request is running. */
-.htmx-request { opacity: 1; }

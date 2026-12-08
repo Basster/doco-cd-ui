@@ -21,14 +21,20 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def ago(value: datetime | str | None) -> str:
-    """Relative time such as '5 min ago' or 'in 2 h'."""
+def _as_utc(value: datetime | str | None) -> datetime | None:
+    """Accept datetimes or RFC 3339 strings (e.g. label values) and normalize to UTC."""
     if isinstance(value, str):
         value = parse_time(value)
     if value is None:
+        return None
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
+def ago(value: datetime | str | None) -> str:
+    """Relative time such as '5 min ago' or 'in 2 h'."""
+    value = _as_utc(value)
+    if value is None:
         return "–"
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=UTC)
 
     delta = (_now() - value).total_seconds()
     future = delta < 0
@@ -50,13 +56,8 @@ def ago(value: datetime | str | None) -> str:
 
 def timestamp(value: datetime | str | None) -> str:
     """Absolute UTC time for tooltips and detail views."""
-    if isinstance(value, str):
-        value = parse_time(value)
-    if value is None:
-        return ""
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=UTC)
-    return value.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
+    value = _as_utc(value)
+    return value.strftime("%Y-%m-%d %H:%M:%S UTC") if value else ""
 
 
 def duration(seconds: float | None) -> str:

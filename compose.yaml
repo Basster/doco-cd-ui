@@ -77,7 +77,6 @@ services:
       REFRESH_SECONDS: ${REFRESH_SECONDS:-5}
       # The mounted source on PYTHONPATH shadows the package installed in the image.
       PYTHONPATH: /src
-      PYTHONDONTWRITEBYTECODE: "1"
     # Flask dev server with auto-reload on Python and template changes.
     command: ["flask", "--app", "doco_ui:create_app()", "run", "--debug", "--host", "0.0.0.0", "--port", "8080"]
     volumes:

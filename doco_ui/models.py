@@ -71,10 +71,6 @@ def doco_labels(labels: Any) -> dict[str, str]:
     if "source_url" in result:
         result["source_url"] = strip_userinfo(result["source_url"])
 
-    if "deployed_at" in result:
-        parsed = parse_time(result["deployed_at"])
-        result["deployed_at"] = parsed.isoformat() if parsed else result["deployed_at"]
-
     return result
 
 
@@ -233,11 +229,8 @@ class ScheduledJob:
     schedule_error: str
     mode: str
     execution_mode: str
-    status: str
     enabled: bool
     valid: bool
-    skip_running: bool
-    timeout: str
     last_run_at: datetime | None
     next_run_at: datetime | None
     last_run: Run | None
@@ -254,11 +247,8 @@ class ScheduledJob:
             schedule_error=_str(data.get("schedule_error")),
             mode=_str(data.get("mode")),
             execution_mode=_str(data.get("execution_mode")),
-            status=_str(data.get("status")),
             enabled=bool(data.get("enabled")),
             valid=bool(data.get("valid")),
-            skip_running=bool(data.get("skip_running")),
-            timeout=_str(data.get("timeout")),
             last_run_at=parse_time(data.get("last_run_at")),
             next_run_at=parse_time(data.get("next_run_at")),
             last_run=Run.from_api(last_run) if isinstance(last_run, dict) else None,
@@ -273,8 +263,6 @@ class SyncWindow:
     duration: str
     timezone: str
     active: bool
-    manual_sync: bool
-    active_since: datetime | None
     active_until: datetime | None
     next_start: datetime | None
     repositories: list[str]
@@ -293,8 +281,6 @@ class SyncWindow:
             duration=_str(data.get("duration")),
             timezone=_str(data.get("timezone")),
             active=bool(data.get("active")),
-            manual_sync=bool(data.get("manual_sync")),
-            active_since=parse_time(data.get("active_since")),
             active_until=parse_time(data.get("active_until")),
             next_start=parse_time(data.get("next_start")),
             repositories=[strip_userinfo(r) for r in strings("repositories")],
@@ -305,7 +291,6 @@ class SyncWindow:
 
 @dataclass(frozen=True)
 class SyncReport:
-    time: datetime | None
     allowed: bool
     manual_override: bool
     next_open: datetime | None
@@ -316,7 +301,6 @@ class SyncReport:
     def from_api(cls, data: dict[str, Any]) -> SyncReport:
         decision = data.get("decision") if isinstance(data.get("decision"), dict) else {}
         return cls(
-            time=parse_time(data.get("time")),
             allowed=bool(decision.get("allowed", True)),
             manual_override=bool(decision.get("manual_override")),
             next_open=parse_time(decision.get("next_open")),
