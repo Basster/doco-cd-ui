@@ -23,6 +23,16 @@ The UI talks only to the doco-cd [REST API](https://doco.cd/latest/Endpoints/RES
 browser ──Basic Auth──▶ doco-cd-ui ──x-api-key──▶ doco-cd ──▶ Docker
 ```
 
+## Requirements
+
+**doco-cd v0.134.0 or later.** That release introduced `API_KEYS` with roles,
+which lets you give the UI a read-only key (`inspect` role). Tested with
+doco-cd v0.140.1.
+
+Older releases are not supported. From v0.123.0 on, doco-cd provides all
+endpoints the UI reads, but its only key (`API_SECRET`) has full write access.
+Before v0.126.0 the Jobs page also cannot show a job's last run.
+
 ## Quick start
 
 1. Add a read-only API key to doco-cd. The `inspect` role covers everything
