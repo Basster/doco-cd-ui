@@ -64,7 +64,7 @@ def detector(inspect, clock):
 
 
 def projects(*names: str) -> list[Project]:
-    return [Project(name=n, status="running(1)", reason="") for n in names]
+    return [Project(name=n, status="running(1)") for n in names]
 
 
 def test_detects_doco_labels(detector):
@@ -117,7 +117,7 @@ def test_empty_list_makes_no_lookups(detector, inspect):
 
 @pytest.mark.parametrize(("managed", "expected"), [(True, True), (None, True), (False, False)])
 def test_possibly_managed(managed, expected):
-    project = Project(name="p", status="", reason="", managed=managed)
+    project = Project(name="p", status="", managed=managed)
     assert project.possibly_managed is expected
 
 
