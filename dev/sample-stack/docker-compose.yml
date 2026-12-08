@@ -1,0 +1,25 @@
+services:
+  web:
+    image: nginx:alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+
+  worker:
+    image: busybox:latest
+    restart: unless-stopped
+    command: ["sh", "-c", "while true; do date; sleep 60; done"]
+    environment:
+      # Fake secret: the UI must never render it.
+      SAMPLE_SECRET: do-not-show-me
+
+  # Scheduled job, visible on the Jobs page.
+  cleanup:
+    image: busybox:latest
+    command: ["sh", "-c", "echo cleaning up; sleep 2"]
+    labels:
+      cd.doco.job.enabled: "true"
+      cd.doco.job.schedule: "@every 2m"

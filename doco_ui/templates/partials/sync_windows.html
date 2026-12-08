@@ -1,0 +1,46 @@
+{% import "macros.html" as m with context %}
+<div {{ m.live() }}>
+  <hgroup>
+    <h1>Sync windows</h1>
+    <p>Time windows that allow or block deployments.</p>
+  </hgroup>
+  {% if sync.ok %}
+    {% set r = sync.data %}
+    <article>
+      {% if r.allowed %}
+        Deployments are currently {{ m.badge('allowed', 'ok') }}{% if r.manual_override %} (manual override){% endif %}.
+      {% else %}
+        Deployments are currently {{ m.badge('blocked', 'err') }}
+        {% if r.blocking_windows %} by {{ r.blocking_windows|join(', ') }}{% endif %}.
+        {% if r.next_open %} Next opening {{ m.when(r.next_open) }}.{% endif %}
+      {% endif %}
+    </article>
+    <div class="overflow-auto">
+    <table class="striped">
+      <thead><tr><th>Window</th><th>Kind</th><th>Schedule</th><th>Duration</th><th>State</th><th>Scope</th></tr></thead>
+      <tbody>
+        {% for w in r.windows %}
+        <tr>
+          <td>{{ w.name }}</td>
+          <td>{{ w.kind }}</td>
+          <td><code>{{ w.schedule }}</code>{% if w.timezone %} <small class="muted-text">{{ w.timezone }}</small>{% endif %}</td>
+          <td>{{ w.duration }}</td>
+          <td>
+            {% if w.active %}{{ m.badge('active', 'busy') }}{% if w.active_until %} until {{ m.when(w.active_until) }}{% endif %}
+            {% else %}{{ m.badge('inactive', 'muted') }}{% if w.next_start %} next {{ m.when(w.next_start) }}{% endif %}{% endif %}
+          </td>
+          <td><small>
+            {% if w.repositories %}repos: {{ w.repositories|join(', ') }}<br>{% endif %}
+            {% if w.deployments %}deployments: {{ w.deployments|join(', ') }}<br>{% endif %}
+            {% if w.contexts %}contexts: {{ w.contexts|join(', ') }}{% endif %}
+            {% if not (w.repositories or w.deployments or w.contexts) %}<span class="muted-text">all</span>{% endif %}
+          </small></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted-text">No sync windows configured.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% else %}{{ m.error(sync.error, 'sync windows') }}{% endif %}
+</div>

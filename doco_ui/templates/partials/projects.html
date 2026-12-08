@@ -1,0 +1,25 @@
+{% import "macros.html" as m with context %}
+<div {{ m.live() }}>
+  <hgroup>
+    <h1>Compose projects</h1>
+    <p>Docker Compose projects on {{ docker_context or 'the default Docker context' }}, including stopped ones.</p>
+  </hgroup>
+  {% if projects.ok %}
+  <div class="overflow-auto">
+  <table class="striped">
+    <thead><tr><th>Project</th><th>Status</th><th>Note</th></tr></thead>
+    <tbody>
+      {% for p in projects.data %}
+      <tr>
+        <td><a href="{{ url_for('ui.project_detail', name=p.name) }}">{{ p.name }}</a></td>
+        <td>{% for state, count in p.states.items() %}{{ m.badge(state ~ ' ' ~ count, state|state_class) }} {% else %}{{ m.badge(p.status or 'unknown', 'muted') }}{% endfor %}</td>
+        <td class="muted-text">{{ p.reason }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3" class="muted-text">No Compose projects found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}{{ m.error(projects.error, 'projects') }}{% endif %}
+</div>

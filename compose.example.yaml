@@ -1,0 +1,44 @@
+# Example: doco-cd UI running next to doco-cd.
+# Only the doco-cd settings relevant for the UI are shown; keep your existing
+# doco-cd configuration (POLL_CONFIG, WEBHOOK_SECRET, ...) as it is.
+services:
+  doco-cd:
+    image: ghcr.io/kimdre/doco-cd:latest
+    restart: unless-stopped
+    environment:
+      # A key with the `inspect` role can read everything the UI shows,
+      # but cannot change anything.
+      API_KEYS: |
+        - key: ${DOCO_UI_API_KEY:?Set DOCO_UI_API_KEY in .env}
+          role: inspect
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - data:/data
+
+  doco-cd-ui:
+    image: ghcr.io/basster/doco-cd-ui:latest
+    restart: unless-stopped
+    depends_on: [doco-cd]
+    environment:
+      DOCO_URL: http://doco-cd:80
+      DOCO_API_KEY: ${DOCO_UI_API_KEY}
+      UI_USERNAME: admin
+      UI_PASSWORD_FILE: /run/secrets/ui_password
+      # REFRESH_SECONDS: 10
+    secrets:
+      - ui_password
+    ports:
+      # Bind to localhost and put a TLS-terminating reverse proxy in front,
+      # or use 8080:8080 on a trusted network only.
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+secrets:
+  ui_password:
+    file: ./ui_password.txt
+
+volumes:
+  data:

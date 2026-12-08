@@ -1,0 +1,40 @@
+{% import "macros.html" as m with context %}
+<div {{ m.live() }}>
+  <hgroup>
+    <h1>Scheduled jobs</h1>
+    <p>Jobs configured with <code>cd.doco.job.*</code> labels.</p>
+  </hgroup>
+  {% if jobs.ok %}
+  <div class="overflow-auto">
+  <table class="striped">
+    <thead><tr><th>Job</th><th>Stack</th><th>Schedule</th><th>Mode</th><th>Next run</th><th>Last run</th></tr></thead>
+    <tbody>
+      {% for job in jobs.data %}
+      <tr>
+        <td>
+          {{ job.name }}
+          {% if not job.enabled %}{{ m.badge('disabled', 'muted') }}{% endif %}
+          {% if not job.valid %}{{ m.badge('invalid', 'err') }}{% endif %}
+        </td>
+        <td>{{ job.stack }}{% if job.context and job.context != 'default' %} <small class="muted-text">({{ job.context }})</small>{% endif %}</td>
+        <td>
+          <code>{{ job.schedule or '–' }}</code>
+          {% if job.schedule_error %}<br><small class="err-text">{{ job.schedule_error }}</small>{% endif %}
+        </td>
+        <td>{{ job.mode }}{% if job.execution_mode %} <small class="muted-text">/ {{ job.execution_mode }}</small>{% endif %}</td>
+        <td>{{ m.when(job.next_run_at) }}</td>
+        <td>
+          {% if job.last_run %}
+            <a href="{{ url_for('ui.run_detail', job_id=job.last_run.job_id) }}">{{ m.badge(job.last_run.status, job.last_run.status|run_class) }}</a>
+            {{ m.when(job.last_run_at or job.last_run.created_at) }}
+          {% else %}–{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="muted-text">No scheduled jobs.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}{{ m.error(jobs.error, 'jobs') }}{% endif %}
+</div>

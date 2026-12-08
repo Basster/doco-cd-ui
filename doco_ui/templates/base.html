@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  {# Keep htmx from injecting inline <style> tags, which the CSP blocks. #}
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
+  <title>{{ title }} · doco-cd</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/pico.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script src="{{ url_for('static', filename='vendor/htmx.min.js') }}" defer></script>
+</head>
+<body>
+  <header class="container">
+    <nav>
+      <ul>
+        <li><a href="{{ url_for('ui.dashboard') }}" class="brand"><strong>doco-cd</strong></a></li>
+        {% if docker_context %}<li><small class="badge muted" title="Docker context">{{ docker_context }}</small></li>{% endif %}
+      </ul>
+      <ul>
+        {% set nav = [
+          ('ui.dashboard', 'Dashboard'),
+          ('ui.projects', 'Projects'),
+          ('ui.stacks', 'Stacks'),
+          ('ui.runs', 'Runs'),
+          ('ui.jobs', 'Jobs'),
+          ('ui.sync_windows', 'Sync windows'),
+        ] %}
+        {% for endpoint, label in nav %}
+          <li><a href="{{ url_for(endpoint) }}"{% if nav_section == endpoint %} aria-current="page"{% endif %}>{{ label }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="container">
+    <small>
+      Read-only view of <code>{{ doco_url }}</code>
+      {% if refresh_seconds %}· refreshes every {{ refresh_seconds }}s{% endif %}
+    </small>
+  </footer>
+</body>
+</html>

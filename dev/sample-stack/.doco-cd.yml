@@ -1,0 +1,5 @@
+# Deployment config for the sample stack used by the development compose.yaml.
+# Edit files in dev/sample-stack/ and run `docker compose up seed` to commit
+# them; doco-cd notices the new commit and redeploys.
+name: doco-ui-sample
+reference: main

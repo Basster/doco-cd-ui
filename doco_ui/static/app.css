@@ -1,0 +1,65 @@
+:root {
+  --ok: #2e7d32;
+  --err: #c62828;
+  --busy: #1565c0;
+  --muted: #6b7280;
+}
+
+body > header nav { padding-block: 0.25rem; }
+.brand { text-decoration: none; }
+footer { padding-block: 1rem; }
+h2 small { font-size: 0.65em; font-weight: normal; margin-left: 0.5rem; }
+
+.badge {
+  display: inline-block;
+  padding: 0.1em 0.55em;
+  border-radius: 999px;
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #fff;
+  background: var(--muted);
+  white-space: nowrap;
+}
+.badge.ok { background: var(--ok); }
+.badge.err { background: var(--err); }
+.badge.busy { background: var(--busy); }
+
+.muted-text { color: var(--pico-muted-color, var(--muted)); }
+.err-text { color: var(--err); }
+
+.alert { border-left: 4px solid var(--muted); }
+.alert.err { border-left-color: var(--err); }
+
+.stats article { margin-bottom: 1rem; }
+.stats article > header { margin-bottom: 0.5rem; }
+.stat { font-size: 1.6rem; font-weight: 700; margin-bottom: 0; }
+.stat small { font-size: 0.55em; font-weight: normal; }
+.stat a { text-decoration: none; }
+
+td.truncate {
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+dl.details, dl.deployment {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1.25rem;
+  margin: 0;
+}
+dl.details dt, dl.deployment dt { font-weight: 600; }
+dl.details dd, dl.deployment dd { margin: 0; }
+
+pre.message {
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 1rem;
+}
+
+.filters fieldset { max-width: 36rem; }
+
+/* htmx swaps happen in place; avoid layout jumps while a request is running. */
+.htmx-request { opacity: 1; }

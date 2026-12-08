@@ -1,0 +1,76 @@
+{# Attributes for the element that htmx refreshes in place. The partial endpoint
+   returns the whole fragment; hx-select picks the matching element from it. #}
+{% macro live(id="live", enabled=true) -%}
+  id="{{ id }}"{% if enabled and refresh_seconds %} hx-get="{{ partial_url }}" hx-trigger="every {{ refresh_seconds }}s" hx-select="#{{ id }}" hx-swap="outerHTML"{% endif %}
+{%- endmacro %}
+
+{% macro error(err, what="") -%}
+  <article class="alert err" role="alert">
+    {% if err.kind == "forbidden" %}
+      <strong>No permission{% if what %} to read {{ what }}{% endif %}.</strong>
+      {{ err.message }} Give the UI's API key the role <code>inspect</code> or add the
+      permission <code>{{ err.permission }}</code> in doco-cd's <code>API_KEYS</code>.
+    {% elif err.kind == "unauthorized" %}
+      <strong>API key rejected.</strong> {{ err.message }} Check that it matches an entry in doco-cd's <code>API_KEYS</code>.
+    {% elif err.kind == "unreachable" %}
+      <strong>doco-cd not reachable.</strong> {{ err.message }} The view retries automatically.
+    {% elif err.kind == "not_found" %}
+      <strong>Not found.</strong>{% if what %} {{ what|capitalize }} does not exist (anymore).{% endif %}
+    {% else %}
+      <strong>Error{% if what %} loading {{ what }}{% endif %}.</strong> {{ err.message }}
+    {% endif %}
+    {% if err.detail %}<br><small class="muted-text">{{ err.detail }}</small>{% endif %}
+  </article>
+{%- endmacro %}
+
+{% macro badge(text, cls) -%}
+  <span class="badge {{ cls }}">{{ text }}</span>
+{%- endmacro %}
+
+{% macro when(dt) -%}
+  {% if dt %}<time datetime="{{ dt.isoformat() }}" title="{{ dt|timestamp }}">{{ dt|ago }}</time>{% else %}–{% endif %}
+{%- endmacro %}
+
+{% macro run_row(run, show_targets=true) -%}
+  <tr>
+    <td><a href="{{ url_for('ui.run_detail', job_id=run.job_id) }}">{{ badge(run.status, run.status|run_class) }}</a></td>
+    <td>{{ run.trigger|replace('_', ' ') }}</td>
+    {% if show_targets %}
+    <td>
+      {% for d in run.deployments %}{{ d.stack }}{% if not loop.last %}, {% endif %}{% else %}<span class="muted-text">{{ run.target or '–' }}</span>{% endfor %}
+    </td>
+    {% endif %}
+    <td class="truncate" title="{{ run.repository }}">{{ run.repository or '–' }}</td>
+    <td><code>{{ run.revision|short_sha or '–' }}</code></td>
+    <td>{{ when(run.created_at) }}</td>
+    <td>{{ run.duration_seconds|duration }}</td>
+  </tr>
+{%- endmacro %}
+
+{% macro runs_table(runs, show_targets=true) -%}
+  <div class="overflow-auto">
+  <table class="striped">
+    <thead><tr><th>Status</th><th>Trigger</th>{% if show_targets %}<th>Deployments</th>{% endif %}<th>Repository</th><th>Revision</th><th>Created</th><th>Duration</th></tr></thead>
+    <tbody>
+      {% for run in runs %}{{ run_row(run, show_targets) }}{% else %}
+      <tr><td colspan="7" class="muted-text">No runs recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+{%- endmacro %}
+
+{% macro deployment_info(d) -%}
+  {% if d %}
+  <dl class="deployment">
+    {% if d.source_name or d.source_url %}<dt>Source</dt><dd>{{ d.source_name or d.source_url }}{% if d.source_type %} <small class="muted-text">({{ d.source_type }})</small>{% endif %}</dd>{% endif %}
+    {% if d.ref %}<dt>Ref</dt><dd><code>{{ d.ref }}</code></dd>{% endif %}
+    {% if d.commit %}<dt>Commit</dt><dd><code title="{{ d.commit }}">{{ d.commit|short_sha }}</code></dd>{% endif %}
+    {% if d.deployed_at %}<dt>Deployed</dt><dd><span title="{{ d.deployed_at|timestamp }}">{{ d.deployed_at|ago }}</span></dd>{% endif %}
+    {% if d.trigger %}<dt>Trigger</dt><dd>{{ d.trigger }}</dd>{% endif %}
+    {% if d.doco_version %}<dt>doco-cd</dt><dd>{{ d.doco_version }}</dd>{% endif %}
+  </dl>
+  {% else %}
+  <p class="muted-text">No doco-cd deployment metadata found.</p>
+  {% endif %}
+{%- endmacro %}

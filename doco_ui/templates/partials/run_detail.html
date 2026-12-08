@@ -1,0 +1,36 @@
+{% import "macros.html" as m with context %}
+{% set active = run.ok and run.data.status in ['accepted', 'running'] %}
+<div {{ m.live(enabled=active or not run.ok) }}>
+  <hgroup>
+    <h1>Run <code>{{ job_id }}</code></h1>
+    <p><a href="{{ url_for('ui.runs') }}">← all runs</a></p>
+  </hgroup>
+  {% if run.ok %}
+    {% set r = run.data %}
+    <article>
+      <dl class="details">
+        <dt>Status</dt><dd>{{ m.badge(r.status, r.status|run_class) }}</dd>
+        <dt>Trigger</dt><dd>{{ r.trigger|replace('_', ' ') }}</dd>
+        <dt>Repository</dt><dd>{{ r.repository or '–' }}</dd>
+        <dt>Target</dt><dd>{{ r.target or '–' }}</dd>
+        <dt>Revision</dt><dd><code>{{ r.revision or '–' }}</code></dd>
+        <dt>Created</dt><dd>{{ r.created_at|timestamp or '–' }}</dd>
+        <dt>Started</dt><dd>{{ r.started_at|timestamp or '–' }}</dd>
+        <dt>Finished</dt><dd>{{ r.finished_at|timestamp or '–' }}</dd>
+        <dt>Duration</dt><dd>{{ r.duration_seconds|duration }}</dd>
+        <dt>Deployments</dt>
+        <dd>
+          {% for d in r.deployments %}
+            <a href="{{ url_for('ui.project_detail', name=d.stack) }}">{{ d.stack }}</a>{% if d.context and d.context != 'default' %} <small class="muted-text">({{ d.context }})</small>{% endif %}{% if not loop.last %}, {% endif %}
+          {% else %}–{% endfor %}
+        </dd>
+      </dl>
+      {% if r.message %}
+        <h2>Message</h2>
+        <pre class="message">{{ r.message }}</pre>
+      {% endif %}
+    </article>
+  {% else %}
+    {{ m.error(run.error, 'run') }}
+  {% endif %}
+</div>

@@ -1,0 +1,32 @@
+{% import "macros.html" as m with context %}
+<div {{ m.live() }}>
+  <hgroup>
+    <h1>{{ name }}</h1>
+    <p><a href="{{ url_for('ui.projects') }}">← all projects</a> · <a href="{{ url_for('ui.runs') }}">runs</a></p>
+  </hgroup>
+  {% if containers.ok %}
+    <article>
+      <header>Deployment</header>
+      {{ m.deployment_info(deployment) }}
+    </article>
+    <h2>Containers</h2>
+    <div class="overflow-auto">
+    <table class="striped">
+      <thead><tr><th>Service</th><th>Container</th><th>Image</th><th>State</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for c in containers.data %}
+        <tr>
+          <td>{{ c.service }}</td>
+          <td>{{ c.name }}</td>
+          <td class="truncate" title="{{ c.image }}"><code>{{ c.image }}</code></td>
+          <td>{{ m.badge(c.health or c.state, c.state|container_class(c.health, c.exit_code)) }}</td>
+          <td class="muted-text">{{ c.status }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted-text">No containers.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% else %}{{ m.error(containers.error, 'project') }}{% endif %}
+</div>

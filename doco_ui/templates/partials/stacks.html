@@ -1,0 +1,34 @@
+{% import "macros.html" as m with context %}
+<div {{ m.live() }}>
+  <hgroup>
+    <h1>Swarm stacks</h1>
+    <p>Only available when doco-cd runs against a Docker Swarm manager.</p>
+  </hgroup>
+  {% if stacks.ok %}
+  <div class="overflow-auto">
+  <table class="striped">
+    <thead><tr><th>Stack</th><th>Services</th><th>Commit</th><th>Deployed</th></tr></thead>
+    <tbody>
+      {% for name, services in stacks.data.items() %}
+      {% set d = (services|map(attribute='deployment')|select|first) or {} %}
+      <tr>
+        <td><a href="{{ url_for('ui.stack_detail', name=name) }}">{{ name }}</a></td>
+        <td>{{ services|length }}</td>
+        <td><code>{{ d.commit|short_sha or '–' }}</code></td>
+        <td>{% if d.deployed_at %}<span title="{{ d.deployed_at|timestamp }}">{{ d.deployed_at|ago }}</span>{% else %}–{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted-text">No Swarm stacks found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% elif stacks.error.kind in ['forbidden', 'unauthorized', 'unreachable'] %}
+    {{ m.error(stacks.error, 'stacks') }}
+  {% else %}
+    <article class="alert muted">
+      Swarm stacks are not available. This is expected when Docker is not in Swarm mode.
+      {% if stacks.error.detail %}<br><small class="muted-text">{{ stacks.error.detail }}</small>{% endif %}
+    </article>
+  {% endif %}
+</div>

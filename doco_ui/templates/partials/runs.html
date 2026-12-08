@@ -1,0 +1,23 @@
+{% import "macros.html" as m with context %}
+<hgroup>
+  <h1>Deployment runs</h1>
+  <p>The last 100 runs recorded by doco-cd.</p>
+</hgroup>
+<form method="get" action="{{ url_for('ui.runs') }}" class="filters"
+      hx-get="{{ url_for('ui.runs') }}" hx-trigger="change" hx-target="#live" hx-select="#live"
+      hx-swap="outerHTML" hx-push-url="true">
+  <fieldset role="group">
+    <select name="status" aria-label="Status">
+      <option value="">All statuses</option>
+      {% for s in statuses %}<option value="{{ s }}"{% if filters.status == s %} selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    <select name="trigger" aria-label="Trigger">
+      <option value="">All triggers</option>
+      {% for t in triggers %}<option value="{{ t }}"{% if filters.trigger == t %} selected{% endif %}>{{ t|replace('_', ' ') }}</option>{% endfor %}
+    </select>
+    <noscript><button type="submit">Filter</button></noscript>
+  </fieldset>
+</form>
+<div {{ m.live() }}>
+  {% if runs.ok %}{{ m.runs_table(runs.data) }}{% else %}{{ m.error(runs.error, 'runs') }}{% endif %}
+</div>

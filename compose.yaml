@@ -1,0 +1,90 @@
+# Development stack: doco-cd (published image) + doco-cd UI with live reload.
+#
+#   docker compose up --build
+#
+#   UI:              http://localhost:8080   (admin / dev)
+#   doco-cd API:     http://localhost:8081/v1/api  (x-api-key: dev-inspect-key)
+#   doco-cd Swagger: http://localhost:8081/docs/
+#
+# The `seed` service turns dev/sample-stack/ into a local Git repository that
+# doco-cd polls via file://, so there are deployments, runs, projects and a
+# scheduled job to look at. Edit dev/sample-stack/ and run `docker compose up seed`
+# to commit the change; doco-cd redeploys it right away.
+#
+# The sample stack runs as Compose project "doco-ui-sample" in your local Docker.
+# Remove everything with:
+#   docker compose down -v && docker compose -p doco-ui-sample down
+name: doco-cd-ui-dev
+
+services:
+  # Commits dev/sample-stack/ into a Git repository for doco-cd to deploy.
+  seed:
+    image: alpine/git:latest
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        cd /repo
+        [ -d .git ] || git init -q -b main
+        git config user.name "doco-cd-ui dev"
+        git config user.email "dev@localhost"
+        find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+        cp -a /stack/. /repo/
+        git add -A
+        if git diff --cached --quiet; then
+          echo "sample stack unchanged at $$(git rev-parse --short HEAD)"
+        else
+          git commit -q -m "sample stack update $$(date -u +%FT%TZ)"
+          echo "committed sample stack $$(git rev-parse --short HEAD)"
+        fi
+    volumes:
+      - ./dev/sample-stack:/stack:ro
+      - sample-repo:/repo
+
+  doco-cd:
+    image: ghcr.io/kimdre/doco-cd:${DOCO_CD_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+      LOG_LEVEL: ${DOCO_LOG_LEVEL:-info}
+      OPENAPI_ENABLED: "true"
+      API_KEYS: |
+        - key: dev-inspect-key
+          role: inspect
+        - key: dev-read-key
+          role: read
+      POLL_CONFIG: |
+        - url: file:///local-repos/sample-stack
+          reference: main
+          interval: 60
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - doco-data:/data
+      - sample-repo:/local-repos/sample-stack:ro
+    ports:
+      - "127.0.0.1:${DOCO_PORT:-8081}:80"
+
+  ui:
+    build: .
+    depends_on: [doco-cd]
+    environment:
+      DOCO_URL: http://doco-cd:80
+      DOCO_API_KEY: ${DEV_API_KEY:-dev-inspect-key}
+      UI_USERNAME: admin
+      UI_PASSWORD: dev
+      REFRESH_SECONDS: ${REFRESH_SECONDS:-5}
+      # The mounted source on PYTHONPATH shadows the package installed in the image.
+      PYTHONPATH: /src
+      PYTHONDONTWRITEBYTECODE: "1"
+    # Flask dev server with auto-reload on Python and template changes.
+    command: ["flask", "--app", "doco_ui:create_app()", "run", "--debug", "--host", "0.0.0.0", "--port", "8080"]
+    volumes:
+      - ./doco_ui:/src/doco_ui:ro
+    ports:
+      - "127.0.0.1:${UI_PORT:-8080}:8080"
+
+volumes:
+  doco-data:
+  sample-repo:
