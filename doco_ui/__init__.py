@@ -27,7 +27,6 @@ def create_app(settings: Settings | None = None, client: DocoClient | None = Non
             raise SystemExit(f"doco-cd-ui configuration error: {err}") from None
 
     app = Flask(__name__)
-    app.config["SETTINGS"] = settings
     app.extensions["doco_client"] = client or DocoClient(
         base_url=settings.doco_url,
         api_key=settings.api_key,

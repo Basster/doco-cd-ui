@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import quote
 
@@ -62,6 +63,18 @@ class DocoClient:
             transport=transport,
             follow_redirects=False,
         )
+
+    # -- lifecycle ---------------------------------------------------------
+
+    def close(self) -> None:
+        """Release the connection pool. The client is unusable afterwards."""
+        self._http.close()
+
+    def __enter__(self) -> DocoClient:
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.close()
 
     # -- low level --------------------------------------------------------
 
@@ -136,7 +149,7 @@ class DocoClient:
             {"limit": limit, "status": status, "trigger": trigger},
             context=False,
         )
-        return [Run.from_api(r) for r in content or [] if isinstance(r, dict)]
+        return _list(Run, content)
 
     def run(self, job_id: str) -> Run:
         content = self._get(f"/run/{_segment(job_id)}", "runs:read", context=False)
@@ -148,36 +161,35 @@ class DocoClient:
         content = self._get(
             "/projects", "projects:inspect", {"all": "true" if include_inactive else ""}
         )
-        projects = [Project.from_api(p) for p in content or [] if isinstance(p, dict)]
-        return sorted(projects, key=lambda p: p.name)
+        return _list(Project, content, key=lambda p: p.name)
 
     def project(self, name: str) -> list[Container]:
         content = self._get(f"/project/{_segment(name)}", "projects:inspect")
-        containers = [Container.from_api(c) for c in content or [] if isinstance(c, dict)]
-        return sorted(containers, key=lambda c: (c.service, c.name))
+        return _list(Container, content, key=lambda c: (c.service, c.name))
 
     def stacks(self) -> dict[str, list[Service]]:
         content = self._get("/stacks", "stacks:inspect")
         if not isinstance(content, dict):
             return {}
-        return {
-            name: [Service.from_api(s) for s in services or [] if isinstance(s, dict)]
-            for name, services in sorted(content.items())
-        }
+        return {name: _list(Service, services) for name, services in sorted(content.items())}
 
     def stack(self, name: str) -> list[Service]:
         content = self._get(f"/stack/{_segment(name)}", "stacks:inspect")
-        services = [Service.from_api(s) for s in content or [] if isinstance(s, dict)]
-        return sorted(services, key=lambda s: s.name)
+        return _list(Service, content, key=lambda s: s.name)
 
     def jobs(self) -> list[ScheduledJob]:
         content = self._get("/jobs", "jobs:read")
-        jobs = [ScheduledJob.from_api(j) for j in content or [] if isinstance(j, dict)]
-        return sorted(jobs, key=lambda j: (j.stack, j.name))
+        return _list(ScheduledJob, content, key=lambda j: (j.stack, j.name))
 
     def sync_windows(self) -> SyncReport:
         content = self._get("/sync-windows", "sync_windows:read")
         return SyncReport.from_api(content if isinstance(content, dict) else {})
+
+
+def _list(cls: type, content: Any, key: Callable[[Any], object] | None = None) -> list:
+    """Decode a list endpoint payload; malformed items are skipped."""
+    items = [cls.from_api(item) for item in content or [] if isinstance(item, dict)]
+    return sorted(items, key=key) if key else items
 
 
 def _segment(value: str) -> str:

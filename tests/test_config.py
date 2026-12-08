@@ -49,5 +49,8 @@ def test_invalid_url_and_numbers():
         load_settings({**BASE, "DOCO_URL": "doco-cd:80"})
     with pytest.raises(ConfigError, match="REFRESH_SECONDS"):
         load_settings({**BASE, "REFRESH_SECONDS": "soon"})
+    # Fractional seconds are rejected, not silently truncated.
+    with pytest.raises(ConfigError, match="REFRESH_SECONDS"):
+        load_settings({**BASE, "REFRESH_SECONDS": "2.5"})
     with pytest.raises(ConfigError, match="UI_AUTH_DISABLED"):
         load_settings({**BASE, "UI_AUTH_DISABLED": "maybe"})

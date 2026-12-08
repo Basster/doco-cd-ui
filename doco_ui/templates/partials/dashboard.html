@@ -18,18 +18,15 @@
     <article>
       <header>Projects</header>
       {% if projects.ok %}
-        {% set running = projects.data|selectattr('running')|list %}
-        <p class="stat"><a href="{{ url_for('ui.projects') }}">{{ running|length }} <small>/ {{ projects.data|length }} running</small></a></p>
+        <p class="stat"><a href="{{ url_for('ui.projects') }}">{{ running_projects }} <small>/ {{ projects.data|length }} running</small></a></p>
       {% else %}<p class="muted-text">{{ projects.error.message }}</p>{% endif %}
     </article>
     <article>
       <header>Recent runs</header>
       {% if runs.ok %}
-        {% set failed = runs.data|selectattr('status', 'equalto', 'failed')|list %}
-        {% set active = runs.data|selectattr('status', 'in', ['running', 'accepted'])|list %}
         <p class="stat">
-          <a href="{{ url_for('ui.runs', status='failed') }}">{{ failed|length }} <small>failed</small></a>
-          {% if active %}· <a href="{{ url_for('ui.runs', status='running') }}">{{ active|length }} <small>active</small></a>{% endif %}
+          <a href="{{ url_for('ui.runs', status='failed') }}">{{ failed_runs }} <small>failed</small></a>
+          {% if active_runs %}· <a href="{{ url_for('ui.runs', status='running') }}">{{ active_runs }} <small>active</small></a>{% endif %}
         </p>
         <small class="muted-text">of the last {{ runs.data|length }}</small>
       {% else %}<p class="muted-text">{{ runs.error.message }}</p>{% endif %}

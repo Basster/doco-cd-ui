@@ -19,7 +19,9 @@
     {% else %}
       <strong>Error{% if what %} loading {{ what }}{% endif %}.</strong> {{ err.message }}
     {% endif %}
-    {% if err.detail %}<br><small class="muted-text">{{ err.detail }}</small>{% endif %}
+    {# err.detail is raw text from doco-cd (may include node names or paths), so it is
+       only shown where it is the actual diagnostic: upstream errors and timeouts. #}
+    {% if err.detail and err.kind in ('error', 'unreachable') %}<br><small class="muted-text">{{ err.detail }}</small>{% endif %}
   </article>
 {%- endmacro %}
 

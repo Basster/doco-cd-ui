@@ -60,6 +60,22 @@ def _bool(env: Mapping[str, str], name: str, default: bool = False) -> bool:
     raise ConfigError(f"{name} must be a boolean, got {raw!r}")
 
 
+def _int(env: Mapping[str, str], name: str, default: int, minimum: int) -> int:
+    raw = env.get(name)
+    if raw is None or raw == "":
+        return default
+
+    try:
+        value = int(raw)
+    except ValueError as err:
+        raise ConfigError(f"{name} must be an integer, got {raw!r}") from err
+
+    if value < minimum:
+        raise ConfigError(f"{name} must be at least {minimum}, got {raw!r}")
+
+    return value
+
+
 def _number(env: Mapping[str, str], name: str, default: float, minimum: float) -> float:
     raw = env.get(name)
     if raw is None or raw == "":
@@ -107,6 +123,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         username=username,
         password=password,
         auth_disabled=auth_disabled,
-        refresh_seconds=int(_number(env, "REFRESH_SECONDS", 10, 0)),
+        refresh_seconds=_int(env, "REFRESH_SECONDS", 10, 0),
         request_timeout=_number(env, "DOCO_TIMEOUT_SECONDS", 10, 1),
     )

@@ -1,5 +1,7 @@
 {% import "macros.html" as m with context %}
 {% set active = run.ok and run.data.status in ['accepted', 'running'] %}
+{# Keep polling while the run is still active (it may finish), and while an error
+   is shown (the resource may reappear); stop polling once the run has ended. #}
 <div {{ m.live(enabled=active or not run.ok) }}>
   <hgroup>
     <h1>Run <code>{{ job_id }}</code></h1>

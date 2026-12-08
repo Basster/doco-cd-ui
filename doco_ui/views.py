@@ -20,6 +20,7 @@ bp = Blueprint("ui", __name__)
 
 RUN_STATUSES = ["accepted", "running", "succeeded", "failed", "skipped"]
 RUN_TRIGGERS = ["webhook", "poll", "scheduled_job", "mirror_compaction"]
+ACTIVE_RUN_STATUSES = ("running", "accepted")
 
 
 @dataclass
@@ -75,12 +76,12 @@ def is_partial() -> bool:
     return request.path.startswith("/partials/")
 
 
-def render(partial: str, title: str, partial_url: str, status: int = 200, **context: Any):
+def render(template: str, title: str, partial_url: str, status: int = 200, **context: Any):
     context.update(partial_url=partial_url, title=title)
     if is_partial():
         # htmx only swaps 2xx responses; errors are rendered inside the fragment.
-        return render_template(partial, **context), 200
-    return render_template("page.html", partial=partial, **context), status
+        return render_template(template, **context), 200
+    return render_template("page.html", template=template, **context), status
 
 
 # -- health ------------------------------------------------------------------
@@ -113,6 +114,11 @@ def dashboard():
             key=lambda j: j.next_run_at or far_future,
         )[:5]
 
+    # Aggregated for the template so the partial stays presentational.
+    failed_runs = sum(1 for r in runs.data if r.status == "failed") if runs.ok else 0
+    active_runs = sum(1 for r in runs.data if r.status in ACTIVE_RUN_STATUSES) if runs.ok else 0
+    running_projects = sum(1 for p in projects.data if p.running) if projects.ok else 0
+
     return render(
         "partials/dashboard.html",
         "Dashboard",
@@ -123,6 +129,9 @@ def dashboard():
         jobs=jobs,
         upcoming=upcoming,
         sync=sync,
+        failed_runs=failed_runs,
+        active_runs=active_runs,
+        running_projects=running_projects,
     )
 
 
