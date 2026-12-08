@@ -1,0 +1,19 @@
+name: PR title
+
+# Squash merges use the PR title as the commit message, and release-please
+# builds the changelog from those commits: enforce Conventional Commits.
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  conventional-commit:
+    runs-on: ubuntu-latest
+    steps:
+      # Only reads the PR title via the API; never checks out PR code.
+      - uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
