@@ -10,6 +10,7 @@ def test_defaults():
     assert s.doco_url == "http://doco-cd:80"
     assert s.username == "admin"
     assert s.refresh_seconds == 10
+    assert s.project_cache_seconds == 60
     assert s.docker_context is None
     assert not s.auth_disabled
 
@@ -52,5 +53,12 @@ def test_invalid_url_and_numbers():
     # Fractional seconds are rejected, not silently truncated.
     with pytest.raises(ConfigError, match="REFRESH_SECONDS"):
         load_settings({**BASE, "REFRESH_SECONDS": "2.5"})
+    with pytest.raises(ConfigError, match="PROJECT_CACHE_SECONDS"):
+        load_settings({**BASE, "PROJECT_CACHE_SECONDS": "-1"})
     with pytest.raises(ConfigError, match="UI_AUTH_DISABLED"):
         load_settings({**BASE, "UI_AUTH_DISABLED": "maybe"})
+
+
+def test_project_cache_seconds():
+    assert load_settings({**BASE, "PROJECT_CACHE_SECONDS": "300"}).project_cache_seconds == 300
+    assert load_settings({**BASE, "PROJECT_CACHE_SECONDS": "0"}).project_cache_seconds == 0

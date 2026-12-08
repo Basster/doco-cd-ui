@@ -18,7 +18,7 @@
     <article>
       <header>Projects</header>
       {% if projects.ok %}
-        <p class="stat"><a href="{{ url_for('ui.projects') }}">{{ running_projects }} <small>/ {{ projects.data|length }} running</small></a></p>
+        <p class="stat"><a href="{{ url_for('ui.projects') }}">{{ running_projects }} <small>/ {{ managed_count }} running</small></a></p>
       {% else %}<p class="muted-text">{{ projects.error.message }}</p>{% endif %}
     </article>
     <article>

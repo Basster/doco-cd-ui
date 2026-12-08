@@ -8,6 +8,7 @@ from .auth import init_auth
 from .config import ConfigError, Settings, load_settings
 from .doco_client import DocoClient
 from .formatting import register_filters
+from .managed import ManagedProjectDetector
 from .views import bp
 
 __all__ = ["create_app"]
@@ -27,11 +28,15 @@ def create_app(settings: Settings | None = None, client: DocoClient | None = Non
             raise SystemExit(f"doco-cd-ui configuration error: {err}") from None
 
     app = Flask(__name__)
-    app.extensions["doco_client"] = client or DocoClient(
+    client = client or DocoClient(
         base_url=settings.doco_url,
         api_key=settings.api_key,
         docker_context=settings.docker_context,
         timeout=settings.request_timeout,
+    )
+    app.extensions["doco_client"] = client
+    app.extensions["managed_detector"] = ManagedProjectDetector(
+        client.project, ttl=settings.project_cache_seconds
     )
 
     init_auth(app, settings)

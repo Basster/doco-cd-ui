@@ -59,9 +59,34 @@ def test_live_region_polls_its_partial(http):
 
 def test_dashboard_content(http):
     html = http.get("/").text
-    assert "2 <small>/ 3 running" in html
+    # "old" is not deployed by doco-cd; "mixed" is unknown and therefore counted.
+    assert "2 <small>/ 2 running" in html
     assert "run-1" in html and "backup" in html
     assert "blocked" in html
+
+
+def test_projects_show_only_doco_projects_by_default(http):
+    html = http.get("/projects").text
+    assert 'href="/projects/web"' in html
+    assert 'href="/projects/mixed"' in html  # unknown status is shown, not hidden
+    assert 'href="/projects/old"' not in html
+    assert 'class="badge doco"' in html
+    assert "1 project not deployed by doco-cd is hidden" in html
+    assert 'hx-get="/partials/projects"' in html
+
+
+def test_projects_show_all(http):
+    html = http.get("/projects?show=all").text
+    assert 'href="/projects/old"' in html
+    assert "not deployed by doco-cd is hidden" not in html
+    assert 'hx-get="/partials/projects?show=all"' in html
+    assert '<option value="all" selected>' in html
+
+
+def test_projects_unknown_show_param_falls_back_to_default(http):
+    html = http.get("/projects?show=evil").text
+    assert 'href="/projects/old"' not in html
+    assert "evil" not in html
 
 
 def test_run_filters_are_validated(http, doco):

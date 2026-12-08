@@ -15,6 +15,7 @@ from typing import Any
 from flask import Blueprint, current_app, render_template, request, url_for
 
 from .doco_client import DocoClient, DocoError, DocoNotFound
+from .managed import ManagedProjectDetector
 
 bp = Blueprint("ui", __name__)
 
@@ -52,12 +53,24 @@ def client() -> DocoClient:
     return current_app.extensions["doco_client"]
 
 
+def managed_detector() -> ManagedProjectDetector:
+    return current_app.extensions["managed_detector"]
+
+
 def load(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Section:
     try:
         return Section(data=fn(*args, **kwargs))
     except DocoError as err:
         current_app.logger.warning("doco-cd request failed: %s %s", err.message, err.detail)
         return Section(error=err)
+
+
+def load_projects() -> Section:
+    """Compose projects, each annotated with whether doco-cd manages it."""
+    section = load(client().projects)
+    if section.ok:
+        section.data = managed_detector().annotate(section.data)
+    return section
 
 
 def page_status(section: Section) -> int:
@@ -102,7 +115,7 @@ def dashboard():
     doco = client()
     health = load(doco.health)
     runs = load(doco.runs, limit=10)
-    projects = load(doco.projects)
+    project_section = load_projects()
     jobs = load(doco.jobs)
     sync = load(doco.sync_windows)
 
@@ -117,7 +130,8 @@ def dashboard():
     # Aggregated for the template so the partial stays presentational.
     failed_runs = sum(1 for r in runs.data if r.status == "failed") if runs.ok else 0
     active_runs = sum(1 for r in runs.data if r.status in ACTIVE_RUN_STATUSES) if runs.ok else 0
-    running_projects = sum(1 for p in projects.data if p.running) if projects.ok else 0
+    managed = [p for p in project_section.data if p.possibly_managed] if project_section.ok else []
+    running_projects = sum(1 for p in managed if p.running)
 
     return render(
         "partials/dashboard.html",
@@ -125,13 +139,14 @@ def dashboard():
         url_for("ui.dashboard_partial"),
         health=health,
         runs=runs,
-        projects=projects,
+        projects=project_section,
         jobs=jobs,
         upcoming=upcoming,
         sync=sync,
         failed_runs=failed_runs,
         active_runs=active_runs,
         running_projects=running_projects,
+        managed_count=len(managed),
     )
 
 
@@ -182,11 +197,21 @@ def run_detail(job_id: str):
 @bp.get("/projects")
 @bp.get("/partials/projects", endpoint="projects_partial")
 def projects():
+    # Default: only projects deployed by doco-cd; ?show=all lists every project.
+    show_all = request.args.get("show") == "all"
+    project_section = load_projects()
+    hidden = 0
+    if project_section.ok and not show_all:
+        visible = [p for p in project_section.data if p.possibly_managed]
+        hidden = len(project_section.data) - len(visible)
+        project_section.data = visible
     return render(
         "partials/projects.html",
         "Compose projects",
-        url_for("ui.projects_partial"),
-        projects=load(client().projects),
+        url_for("ui.projects_partial", **({"show": "all"} if show_all else {})),
+        projects=project_section,
+        show_all=show_all,
+        hidden=hidden,
     )
 
 

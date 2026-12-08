@@ -133,6 +133,8 @@ class Project:
     name: str
     status: str
     reason: str
+    # Whether doco-cd deployed the project; None while unknown (see managed.py).
+    managed: bool | None = None
 
     @property
     def states(self) -> dict[str, int]:
@@ -147,6 +149,11 @@ class Project:
     @property
     def running(self) -> bool:
         return self.states.get("running", 0) > 0
+
+    @property
+    def possibly_managed(self) -> bool:
+        """Deployed by doco-cd, or unknown: a failed lookup must not hide a project."""
+        return self.managed is not False
 
     @classmethod
     def from_api(cls, data: dict[str, Any]) -> Project:

@@ -4,7 +4,10 @@ A small, read-only web UI for [doco-cd](https://doco.cd/latest/) | [doco-cd @ Gi
 It runs as a separate container next to doco-cd and shows:
 
 - **Dashboard**: doco-cd health, running projects, recent failures, sync status, upcoming jobs
-- **Projects**: Compose projects with container state, health, image and deployed commit
+- **Projects**: Compose projects with container state, health, image and deployed commit.
+  By default only projects deployed by doco-cd are listed (detected by their
+  `cd.doco.*` container labels, cached for `PROJECT_CACHE_SECONDS`); switch to *All projects* to
+  see every Compose project on the host
 - **Stacks**: Swarm stacks and services (when Docker runs in Swarm mode)
 - **Runs**: deployment runs with status/trigger filters and details
 - **Jobs**: scheduled jobs with their next and last run
@@ -70,19 +73,20 @@ Before v0.126.0 the Jobs page also cannot show a job's last run.
 
 ## Configuration
 
-| Variable               | Default    | Description                                                                         |
-|------------------------|------------|-------------------------------------------------------------------------------------|
-| `DOCO_URL`             | (required) | Base URL of doco-cd, e.g. `http://doco-cd:80`.                                      |
-| `DOCO_API_KEY`         | (required) | doco-cd API key, ideally with the `inspect` role.                                   |
-| `DOCO_CONTEXT`         |            | Docker context to query (doco-cd `?context=`). Defaults to doco-cd's default.       |
-| `DOCO_TIMEOUT_SECONDS` | `10`       | Timeout for requests to doco-cd.                                                    |
-| `UI_USERNAME`          | `admin`    | Basic Auth user name.                                                               |
-| `UI_PASSWORD`          | (required) | Basic Auth password.                                                                |
-| `UI_AUTH_DISABLED`     | `false`    | Set to `true` to run without authentication, e.g. behind an authenticating proxy.   |
-| `REFRESH_SECONDS`      | `10`       | Auto-refresh interval of the pages. `0` disables auto-refresh.                      |
-| `PORT`                 | `8080`     | Port the container listens on.                                                      |
-| `WEB_CONCURRENCY`      | `2`        | Number of gunicorn worker processes.                                                |
-| `GUNICORN_THREADS`     | `4`        | Threads per worker.                                                                 |
+| Variable                | Default    | Description                                                                          |
+|-------------------------|------------|--------------------------------------------------------------------------------------|
+| `DOCO_URL`              | (required) | Base URL of doco-cd, e.g. `http://doco-cd:80`.                                       |
+| `DOCO_API_KEY`          | (required) | doco-cd API key, ideally with the `inspect` role.                                    |
+| `DOCO_CONTEXT`          |            | Docker context to query (doco-cd `?context=`). Defaults to doco-cd's default.        |
+| `DOCO_TIMEOUT_SECONDS`  | `10`       | Timeout for requests to doco-cd.                                                     |
+| `UI_USERNAME`           | `admin`    | Basic Auth user name.                                                                |
+| `UI_PASSWORD`           | (required) | Basic Auth password.                                                                 |
+| `UI_AUTH_DISABLED`      | `false`    | Set to `true` to run without authentication, e.g. behind an authenticating proxy.    |
+| `REFRESH_SECONDS`       | `10`       | Auto-refresh interval of the pages. `0` disables auto-refresh.                       |
+| `PROJECT_CACHE_SECONDS` | `60`       | How long to cache whether a project was deployed by doco-cd. `0` disables the cache. |
+| `PORT`                  | `8080`     | Port the container listens on.                                                       |
+| `WEB_CONCURRENCY`       | `2`        | Number of gunicorn worker processes.                                                 |
+| `GUNICORN_THREADS`      | `4`        | Threads per worker.                                                                  |
 
 `DOCO_API_KEY` and `UI_PASSWORD` can also be read from a file by appending
 `_FILE` (e.g. `UI_PASSWORD_FILE=/run/secrets/ui_password`), which works with

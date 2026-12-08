@@ -63,6 +63,12 @@ uv run ruff format .      # format
   partial template. Both paths must keep working (no-JavaScript fallback).
   Partials always answer `200` because htmx only swaps 2xx responses; errors
   are rendered inside the fragment, only full pages return `404`.
+- `doco_ui/managed.py` — `ManagedProjectDetector` marks which Compose projects doco-cd
+  deployed. `GET /projects` has no labels, so it inspects each project
+  (`GET /project/{name}`, in parallel) for `cd.doco.*` labels and caches the
+  result in memory for `PROJECT_CACHE_SECONDS` (default 60; doco-cd sends no
+  cache headers), failed lookups for at most 5 s. Views filter with
+  `Project.possibly_managed` so a failed lookup never hides a project.
 - `doco_ui/auth.py` — HTTP Basic Auth for everything except `/healthz`
   (`PUBLIC_ENDPOINTS`).
 - `doco_ui/formatting.py` — Jinja filters.

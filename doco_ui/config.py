@@ -26,6 +26,7 @@ class Settings:
     password: str | None
     auth_disabled: bool
     refresh_seconds: int
+    project_cache_seconds: int
     request_timeout: float
 
 
@@ -124,5 +125,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         password=password,
         auth_disabled=auth_disabled,
         refresh_seconds=_int(env, "REFRESH_SECONDS", 10, 0),
+        project_cache_seconds=_int(env, "PROJECT_CACHE_SECONDS", 60, 0),
         request_timeout=_number(env, "DOCO_TIMEOUT_SECONDS", 10, 1),
     )

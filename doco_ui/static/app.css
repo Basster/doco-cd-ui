@@ -36,6 +36,8 @@ h2 small { font-size: 0.65em; font-weight: normal; margin-left: 0.5rem; }
 .badge.ok { background: var(--ok); }
 .badge.err { background: var(--err); }
 .badge.busy { background: var(--busy); }
+/* Outlined so the ownership marker does not read as a container state. */
+.badge.doco { background: transparent; color: var(--busy); box-shadow: inset 0 0 0 1px currentColor; }
 
 .muted-text { color: var(--pico-muted-color, var(--muted)); }
 .err-text { color: var(--err); }

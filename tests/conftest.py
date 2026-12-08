@@ -49,6 +49,21 @@ CONTAINERS = [
     }
 ]
 
+# A project on the same host that doco-cd did not deploy: no cd.doco.* labels.
+UNMANAGED_CONTAINERS = [
+    {
+        "ID": "def",
+        "Name": "old-db-1",
+        "Project": "old",
+        "Service": "db",
+        "Image": "postgres:17",
+        "State": "exited",
+        "Status": "Exited (1) 2 days ago",
+        "ExitCode": 1,
+        "Labels": {"com.docker.compose.project": "old"},
+    }
+]
+
 RUNS = [
     {
         "job_id": "run-1",
@@ -125,6 +140,7 @@ def settings() -> Settings:
         password=PASSWORD,
         auth_disabled=False,
         refresh_seconds=10,
+        project_cache_seconds=60,
         request_timeout=2,
     )
 
@@ -136,6 +152,13 @@ def doco():
         router.get("/v1/health", name="health").respond(200, json=ok("healthy"))
         router.get("/v1/api/projects", name="projects").respond(200, json=ok(PROJECTS))
         router.get("/v1/api/project/web", name="project").respond(200, json=ok(CONTAINERS))
+        router.get("/v1/api/project/old", name="project_old").respond(
+            200, json=ok(UNMANAGED_CONTAINERS)
+        )
+        # Inspection of "mixed" fails, so whether doco-cd manages it stays unknown.
+        router.get("/v1/api/project/mixed", name="project_mixed").respond(
+            500, json={"error": "failed to inspect project"}
+        )
         router.get("/v1/api/runs", name="runs").respond(200, json=ok(RUNS))
         router.get("/v1/api/run/run-1", name="run").respond(200, json=ok(RUNS[0]))
         router.get("/v1/api/jobs", name="jobs").respond(200, json=ok(JOBS))

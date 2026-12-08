@@ -1,25 +1,50 @@
 {% import "macros.html" as m with context %}
+<hgroup>
+  <h1>Compose projects</h1>
+  <p>
+    {% if show_all %}All Docker Compose projects{% else %}Docker Compose projects deployed by doco-cd{% endif %}
+    on {{ docker_context or 'the default Docker context' }}, including stopped ones.
+  </p>
+</hgroup>
+<form method="get" action="{{ url_for('ui.projects') }}" class="filters"
+      hx-get="{{ url_for('ui.projects') }}" hx-trigger="change" hx-target="#live" hx-select="#live"
+      hx-swap="outerHTML" hx-push-url="true">
+  <fieldset role="group">
+    <select name="show" aria-label="Projects to show">
+      <option value="">Deployed by doco-cd</option>
+      <option value="all"{% if show_all %} selected{% endif %}>All projects</option>
+    </select>
+    <noscript><button type="submit">Filter</button></noscript>
+  </fieldset>
+</form>
 <div {{ m.live() }}>
-  <hgroup>
-    <h1>Compose projects</h1>
-    <p>Docker Compose projects on {{ docker_context or 'the default Docker context' }}, including stopped ones.</p>
-  </hgroup>
   {% if projects.ok %}
   <div class="overflow-auto">
   <table class="striped">
-    <thead><tr><th>Project</th><th>Status</th><th>Note</th></tr></thead>
+    <thead><tr><th>Project</th><th>Status</th><th>Managed by</th><th>Note</th></tr></thead>
     <tbody>
       {% for p in projects.data %}
       <tr>
         <td><a href="{{ url_for('ui.project_detail', name=p.name) }}">{{ p.name }}</a></td>
         <td>{% for state, count in p.states.items() %}{{ m.badge(state ~ ' ' ~ count, state|state_class) }} {% else %}{{ m.badge(p.status or 'unknown', 'muted') }}{% endfor %}</td>
+        <td>
+          {% if p.managed %}{{ m.badge('doco-cd', 'doco') }}
+          {% elif p.managed is none %}<span class="muted-text" title="The project's containers could not be inspected.">unknown</span>
+          {% else %}<span class="muted-text">–</span>{% endif %}
+        </td>
         <td class="muted-text">{{ p.reason }}</td>
       </tr>
       {% else %}
-      <tr><td colspan="3" class="muted-text">No Compose projects found.</td></tr>
+      <tr><td colspan="4" class="muted-text">No {% if not show_all %}doco-cd {% endif %}Compose projects found.</td></tr>
       {% endfor %}
     </tbody>
   </table>
   </div>
+  {% if hidden %}
+  <p class="muted-text">
+    {{ hidden }} project{{ 's' if hidden != 1 }} not deployed by doco-cd {{ 'is' if hidden == 1 else 'are' }} hidden.
+    <a href="{{ url_for('ui.projects', show='all') }}">Show all projects</a>
+  </p>
+  {% endif %}
   {% else %}{{ m.error(projects.error, 'projects') }}{% endif %}
 </div>
