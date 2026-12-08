@@ -132,7 +132,6 @@ class Run:
 class Project:
     name: str
     status: str
-    reason: str
     # Whether doco-cd deployed the project; None while unknown (see managed.py).
     managed: bool | None = None
 
@@ -160,7 +159,6 @@ class Project:
         return cls(
             name=_str(data.get("Name")),
             status=_str(data.get("Status")),
-            reason=_str(data.get("Reason")),
         )
 
 

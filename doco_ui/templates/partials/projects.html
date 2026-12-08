@@ -21,7 +21,7 @@
   {% if projects.ok %}
   <div class="overflow-auto">
   <table class="striped">
-    <thead><tr><th>Project</th><th>Status</th><th>Managed by</th><th>Note</th></tr></thead>
+    <thead><tr><th>Project</th><th>Status</th><th>Managed by</th></tr></thead>
     <tbody>
       {% for p in projects.data %}
       <tr>
@@ -32,10 +32,9 @@
           {% elif p.managed is none %}<span class="muted-text" title="The project's containers could not be inspected.">unknown</span>
           {% else %}<span class="muted-text">–</span>{% endif %}
         </td>
-        <td class="muted-text">{{ p.reason }}</td>
       </tr>
       {% else %}
-      <tr><td colspan="4" class="muted-text">No {% if not show_all %}doco-cd {% endif %}Compose projects found.</td></tr>
+      <tr><td colspan="3" class="muted-text">No {% if not show_all %}doco-cd {% endif %}Compose projects found.</td></tr>
       {% endfor %}
     </tbody>
   </table>
