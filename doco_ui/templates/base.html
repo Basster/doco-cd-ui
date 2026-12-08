@@ -7,7 +7,7 @@
   {# Keep htmx from injecting inline <style> tags, which the CSP blocks. #}
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
   <title>{{ title }} · doco-cd</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="{{ url_for('static', filename='vendor/doco-cd.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/pico.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
   <script src="{{ url_for('static', filename='vendor/htmx.min.js') }}" defer></script>
@@ -16,7 +16,15 @@
   <header class="container">
     <nav>
       <ul>
-        <li><a href="{{ url_for('ui.dashboard') }}" class="brand"><strong>doco-cd</strong></a></li>
+        <li>
+          <a href="{{ url_for('ui.dashboard') }}" class="brand">
+            <img src="{{ url_for('static', filename='vendor/doco-cd.svg') }}" alt=""
+                 class="brand-logo brand-logo-light" width="512" height="512">
+            <img src="{{ url_for('static', filename='vendor/doco-cd-light.svg') }}" alt=""
+                 class="brand-logo brand-logo-dark" width="512" height="512">
+            <strong>doco-cd</strong>
+          </a>
+        </li>
         {% if docker_context %}<li><small class="badge muted" title="Docker context">{{ docker_context }}</small></li>{% endif %}
       </ul>
       <ul>

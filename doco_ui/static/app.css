@@ -7,6 +7,18 @@
 
 body > header nav { padding-block: 0.25rem; }
 .brand { text-decoration: none; }
+/* Brand mark: blue on light backgrounds, white on dark (system preference). */
+.brand-logo {
+  display: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-right: 0.45rem;
+}
+.brand-logo-light { display: inline-block; }
+@media (prefers-color-scheme: dark) {
+  .brand-logo-light { display: none; }
+  .brand-logo-dark { display: inline-block; }
+}
 footer { padding-block: 1rem; }
 h2 small { font-size: 0.65em; font-weight: normal; margin-left: 0.5rem; }
 

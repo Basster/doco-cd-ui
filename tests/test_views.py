@@ -24,6 +24,14 @@ def test_pages_render(http, path):
     assert "htmx.min.js" in response.text
 
 
+def test_nav_shows_brand_logo(http):
+    html = http.get("/").text
+    # Both theme variants in the nav; the light mark also serves as favicon.
+    assert 'src="/static/vendor/doco-cd.svg"' in html
+    assert 'src="/static/vendor/doco-cd-light.svg"' in html
+    assert 'href="/static/vendor/doco-cd.svg"' in html
+
+
 @pytest.mark.parametrize(
     "path",
     [
